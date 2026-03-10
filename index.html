@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hydroponic Farming Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>🌿 IoT-Based Hydroponic Farming System</h1>
+
+    <div class="cards">
+      <div class="card">
+        <h3>🌡️ Temperature</h3>
+        <p id="temp">-- °C</p>
+      </div>
+      <div class="card">
+        <h3>💧 Humidity</h3>
+        <p id="hum">-- %</p>
+      </div>
+      <div class="card">
+        <h3>⚗️ pH Level</h3>
+        <p id="ph">--</p>
+      </div>
+    </div>
+
+    <canvas id="chart" width="400" height="150"></canvas>
+  </div>
+
+  <script>
+    const ctx = document.getElementById('chart').getContext('2d');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Temperature (°C)', data: [], borderWidth: 2, borderColor: 'red', fill: false },
+          { label: 'Humidity (%)', data: [], borderWidth: 2, borderColor: 'blue', fill: false },
+          { label: 'pH', data: [], borderWidth: 2, borderColor: 'green', fill: false }
+        ]
+      },
+      options: {
+        responsive: true,
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+
+    async function updateData() {
+      const response = await fetch('/sensor-data');
+      const data = await response.json();
+      document.getElementById('temp').innerText = data.temperature + " °C";
+      document.getElementById('hum').innerText = data.humidity + " %";
+      document.getElementById('ph').innerText = data.ph;
+
+      // Update chart
+      const time = new Date().toLocaleTimeString();
+      chart.data.labels.push(time);
+      chart.data.datasets[0].data.push(data.temperature);
+      chart.data.datasets[1].data.push(data.humidity);
+      chart.data.datasets[2].data.push(data.ph);
+      if (chart.data.labels.length > 10) {
+        chart.data.labels.shift();
+        chart.data.datasets.forEach(ds => ds.data.shift());
+      }
+      chart.update();
+    }
+
+    setInterval(updateData, 2000);
+  </script>
+</body>
+</html>
